@@ -7,6 +7,7 @@ use App\Http\Controllers\SubscriptionPackageController;
 use App\Http\Controllers\SubscriptionPackageBookController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\CheckoutController;
 use App\Http\Middleware\IsloggedIn;
 
 // ngambil data dari data base = user contoller
@@ -90,6 +91,16 @@ Route::middleware(['auth'])->group(function () {
 
 
 
+    // mengambil snap token dari checkout yang sedang di lakukan
+    Route::post('checkout', [CheckoutController::class, 'store'])->name('checkouts.store');
+    Route::get('checkout/{id}/snap', [CheckoutController::class, 'show'])->name('checkouts.show');
+
+    // export pdf
+    // Route::get('/checkout/{id})/struk', [CheckoutController::class, 'exportPdf'])->name('checkouts.pdf');
+    Route::get('/checkout/{id}/pdf', [CheckoutController::class, 'exportPdf'])->name('checkouts.pdf');
+
+    // notification 
+    Route::post('/checkout/notification', [CheckoutController::class, 'notification']);
 
     // Route::get('/user/profile', [UserController::class, 'profile'])->name('user.profile');
     // Route::post('/profile/photo', [UserController::class, 'updatePhoto'])->name('user.profile.photo');
@@ -98,3 +109,4 @@ Route::middleware(['auth'])->group(function () {
 });
 // patch update salah satu data
 // put update seluruh data = tidak error
+// https://silent-talisman-length.ngrok-free.dev/checkout/notification

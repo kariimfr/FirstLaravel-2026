@@ -106,6 +106,15 @@
             </div>
         @endif
 
+        {{-- error validasi --}}
+        @if ($errors->any())
+            @foreach ($errors->all() as $error)
+                <div class="alert alert-danger">
+                    {{ $error }}
+                </div>
+            @endforeach
+        @endif
+
         <div class="row g-4">
             <!-- Kolom Kiri: Daftar Keranjang -->
             <div class="col-lg-8">
@@ -130,7 +139,7 @@
 
                             <!-- Checkbox Item -->
                             <div class="form-check me-3">
-                                <input class="form-check-input item-checkbox" type="checkbox" name="selected_carts[]"
+                                <input class="form-check-input item-checkbox" type="checkbox" name="selected_cart[]"
                                     {{-- JS perlu tahu harga tiap item dan baris ringkasan mana 
                                 yang cocok dengan checkbox mana --}} value="{{ $cart->id }}"
                                     data-price="{{ $cart->display_price }}" checked>
@@ -213,8 +222,10 @@
                     </div>
 
                     <div class="d-flex justify-content-between mb-3 text-muted small">
-                        <span>Total Belanja (<span id="total-selected-count"
-                                class="fw-semibold text-dark">{{ $carts->count() }}</span> buku)</span>
+                        <span>Item Terpilih (<span id="total-selected-count" class="fw-semibold text-dark">0</span>
+                            buku)</span>
+                        {{-- ceklis semua buku --}}
+                        <span class="fw-semibold text-dark">{{ $carts->count() }} total item</span>
                     </div>
 
                     {{-- Daftar harga/item --}}
@@ -248,8 +259,9 @@
                         </h3>
                     </div>
 
-                    <form method="GET" id="form-checkout">
+                    <form method="POST" id="form-checkout" action="{{ route('checkouts.store') }}">
                         <!-- Dynamic Hidden Inputs for Selected Items -->
+                        @csrf
                         <div id="checkout-inputs"></div>
 
                         <button type="submit"
@@ -267,6 +279,8 @@
 @push('scripts')
     <script>
         document.addEventListener('DOMContentLoaded', () => {
+            // menceklis semua produk 
+            const checkAll = document.getElementById('check-all');
             const checkboxes = document.querySelectorAll('.item-checkbox');
             const totalPriceText = document.getElementById('total-price-text');
             const totalCountText = document.getElementById('total-selected-count');
@@ -309,6 +323,16 @@
                             `<input type="hidden" name="selected_carts[]" value="${cb.value}">`;
                     });
                 }
+            }
+
+            // kondisi yang dimana chekbox bisa di ceklis dan di unceklis
+            if (checkAll) { // 
+                checkAll.addEventListener('change', () => {
+                    checkboxes.forEach(cb => {
+                        cb.checked = checkAll.checked;
+                    });
+                    updateSummary();
+                });
             }
 
             checkboxes.forEach(cb => cb.addEventListener('change', updateSummary));

@@ -46,7 +46,6 @@
                     <h6 class="fw-bold text-primary mb-3">Profil Summary</h6>
                     <div class="d-flex justify-content-between mb-2">
                         <span class="text-muted">Koleksi Buku</span>
-                        {{-- ini ngambil dimana --}}
                         <span class="fw-bold">{{ $bookCount }}</span>
                     </div>
                     <div class="d-flex justify-content-between">
@@ -65,51 +64,123 @@
                     <div class="dropdown">
                         <label class="form-label small text-muted mb-1">Jenis Transaksi</label>
                         <select class="form-select form-select-sm" id="filterTransaksi">
-                            <option value="langganan" selected>Paket Langganan</option>
-                            <option value="buku">Buku</option>
+                            <option value="buku">Checkout</option>
+                            <option value="langganan">Paket Langganan</option>
                         </select>
                     </div>
                 </div>
 
-                <!-- List Card Transaksi -->
-                @forelse($transactions as $trx)
-                    <div class="card border-0 shadow-sm mb-3 p-3">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <!-- Tanggal data dibuat -->
-                            <small class="text-muted">
-                                {{ $trx->created_at->format('d M Y, H:i') }}
-                            </small>
-                            <span class="badge bg-success-subtle text-success px-3 py-2">Transaksi Sukses</span>
-                        </div>
+                <!-- Bagian 1: List Transaksi Buku -->
+                <div id="section-buku" class="transaksi-section">
+                    @forelse($checkouts ?? [] as $checkout)
+                        <div class="card border-0 shadow-sm mb-3 p-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <small class="text-muted">
+                                    {{ $checkout->created_at->format('d M Y, H:i') }} |
+                                    <strong>{{ $checkout->order_code }}</strong>
+                                </small>
 
-                        <hr class="my-2">
-
-                        <div class="d-flex justify-content-between align-items-center mt-2">
-                            <div>
-                                <!-- Nama paket langganan -->
-                                <h5 class="fw-bold mb-1">
-                                    {{ $trx->subscriptionPackage->name_package ?? 'Paket Langganan' }}
-                                </h5>
-                                <!-- Tanggal paket langganan akan habis masa berlakunya -->
-                                <span class="badge bg-danger text-white">
-                                    Berlaku sd : {{ \Carbon\Carbon::parse($trx->expired_date)->format('d M Y') }}
-                                </span>
+                                {{-- Badge Status Dinamis --}}
+                                @if (strtolower($checkout->status) === 'paid')
+                                    <span class="badge bg-success text-white px-3 py-2 text-uppercase">PAID</span>
+                                @else
+                                    <span class="badge bg-warning text-dark px-3 py-2 text-uppercase">PENDING</span>
+                                @endif
                             </div>
-                            <div class="text-end">
-                                <small class="text-muted d-block">Total Pembayaran</small>
-                                <!-- Harga paket langganan -->
-                                <h5 class="fw-bold text-dark mb-0">
-                                    Rp {{ number_format($trx->subscriptionPackage->price ?? 0, 0, ',', '.') }}
-                                </h5>
+
+                            <hr class="my-2">
+
+                            <ul class="list-unstyled mb-2">
+                                @foreach ($checkout->checkoutBooks as $item)
+                                    <li class="d-flex justify-content-between py-1">
+                                        <span>- {{ $item->book->title ?? 'Buku' }}</span>
+                                        <span class="fw-bold">Rp {{ number_format($item->price, 0, ',', '.') }}</span>
+                                    </li>
+                                @endforeach
+                            </ul>
+
+                            <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
+                                <h6 class="fw-bold text-dark mb-0">
+                                    Total: Rp {{ number_format($checkout->total_price, 0, ',', '.') }}
+                                </h6>
+
+                                <div class="d-flex gap-2">
+                                    @if (strtolower($checkout->status) === 'paid')
+                                        {{-- Jika sudah lunas (Paid): Tampilkan tombol Unduh PDF --}}
+                                        <a href="{{ route('checkouts.pdf', $checkout->id) }}"
+                                            class="btn btn-sm btn-secondary">Unduh (.pdf)</a>
+                                    @else
+                                        {{-- Jika masih Pending: Tampilkan tombol Detail Pesanan & Unduh PDF --}}
+                                        <a href="{{ route('checkouts.show', $checkout->id) }}"
+                                            class="btn btn-sm btn-outline-primary">Detail Pesanan</a>
+                                        <a href="{{ route('checkouts.pdf', $checkout->id) }}"
+                                            class="btn btn-sm btn-secondary">Unduh (.pdf)</a>
+                                    @endif
+                                </div>
                             </div>
                         </div>
-                    </div>
-                @empty
-                    <div class="card border-0 shadow-sm p-4 text-center text-muted">
-                        <p class="mb-0">Belum ada riwayat transaksi paket langganan.</p>
-                    </div>
-                @endforelse
+                    @empty
+                        <div class="card border-0 shadow-sm p-4 text-center text-muted">
+                            <p class="mb-0">Belum ada riwayat transaksi pembelian buku.</p>
+                        </div>
+                    @endforelse
+                </div>
+
+                <!-- Bagian 2: List Transaksi Langganan (Default disembunyikan dulu) -->
+                <div id="section-langganan" class="transaksi-section" style="display: none;">
+                    @forelse($transactions as $trx)
+                        <div class="card border-0 shadow-sm mb-3 p-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <small class="text-muted">
+                                    {{ $trx->created_at->format('d M Y, H:i') }}
+                                </small>
+                                <span class="badge bg-success-subtle text-success px-3 py-2">Transaksi Sukses</span>
+                            </div>
+
+                            <hr class="my-2">
+
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <div>
+                                    <h5 class="fw-bold mb-1">
+                                        {{ $trx->subscriptionPackage->name_package ?? 'Paket Langganan' }}
+                                    </h5>
+                                    <span class="badge bg-danger text-white">
+                                        Berlaku sd : {{ \Carbon\Carbon::parse($trx->expired_date)->format('d M Y') }}
+                                    </span>
+                                </div>
+                                <div class="text-end">
+                                    <small class="text-muted d-block">Total Pembayaran</small>
+                                    <h5 class="fw-bold text-dark mb-0">
+                                        Rp {{ number_format($trx->subscriptionPackage->price ?? 0, 0, ',', '.') }}
+                                    </h5>
+                                </div>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="card border-0 shadow-sm p-4 text-center text-muted">
+                            <p class="mb-0">Belum ada riwayat transaksi paket langganan.</p>
+                        </div>
+                    @endforelse
+                </div>
             </div>
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        document.getElementById('filterTransaksi').addEventListener('change', function() {
+            const selectedValue = this.value;
+            const sectionBuku = document.getElementById('section-buku');
+            const sectionLangganan = document.getElementById('section-langganan');
+
+            if (selectedValue === 'buku') {
+                sectionBuku.style.display = 'block';
+                sectionLangganan.style.display = 'none';
+            } else {
+                sectionBuku.style.display = 'none';
+                sectionLangganan.style.display = 'block';
+            }
+        });
+    </script>
+@endpush

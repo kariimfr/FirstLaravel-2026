@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\DataExport;
+use App\Models\Checkout;
 
 
 // autentication
@@ -117,21 +118,27 @@ class UserController extends Controller
         // ID user 
         $userId = Auth::id();
 
-        // pembleian buku
-        $bookCount = CheckoutBook::where('checkout_id', $userId)->count();
+        // 1. Ambil data checkout milik user yang statusnya sudah 'paid' (atau semua status sesuai kebutuhan)
+        $checkouts = Checkout::where('user_id', $userId)
+            ->with(['checkoutBooks.book'])
+            ->get();
 
-        // transaksi
+        // Hitung total jumlah buku yang dibeli user dari tabel checkouts miliknya
+        $bookCount = CheckoutBook::whereHas('checkout', function ($query) use ($userId) {
+            $query->where('user_id', $userId);
+        })->count();
+
+        // transaksi langganan
         $subscriptionCount = SubscriptionPackageUser::where('user_id', $userId)->count();
 
-        // riwayat
+        // riwayat langganan
         $transactions = SubscriptionPackageUser::with('subscriptionPackage')
             ->where('user_id', $userId)
             ->get();
 
-        // mengirim data dari Controller 
-        return view('user.profile', compact('bookCount', 'subscriptionCount', 'transactions'));
+        // Kirim data $checkouts juga ke view profil
+        return view('user.profile', compact('bookCount', 'subscriptionCount', 'transactions', 'checkouts'));
     }
-
     public function updatePhoto(Request $request)
     {
         $request->validate([

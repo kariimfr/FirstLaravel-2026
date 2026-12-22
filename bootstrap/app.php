@@ -12,6 +12,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Mengecualikan route webhook Midtrans dari verifikasi CSRF
+        $middleware->validateCsrfTokens(except: [
+            'checkout/notification',
+        ]);
+
         $middleware->alias([
             'IsLoggedIn' => App\Http\Middleware\IsloggedIn::class,
             'IsGuest' => App\Http\Middleware\IsGuest::class,

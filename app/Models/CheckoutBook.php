@@ -5,18 +5,31 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'payment_method', 'total_book', 'total_book_price', 'status'])]
+#[Fillable([
+    'user_id',
+    'payment_method',
+    'total_book',
+    'subscription_package_id',
+    'price',
+    'status',
+    'book_id',
+    'checkout_id',
+])]
 class CheckoutBook extends Model
 {
-    public function checkoutBooks(): HasMany
+    public function book(): BelongsTo
     {
-        return $this->hasMany(CheckoutBook::class);
+        return $this->belongsTo(Book::class);
     }
 
-    public function user(): BelongsTo
+    public function subscriptionPackage(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(SubscriptionPackage::class);
+    }
+
+    public function checkout(): BelongsTo
+    {
+        return $this->belongsTo(Checkout::class);
     }
 }
